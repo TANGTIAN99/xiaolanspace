@@ -1,0 +1,452 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=10">
+    <title>小岚の专属情绪垃圾站</title>
+    <!-- Tailwind CSS v3 -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Font Awesome -->
+    <link href="https://cdn.jsdelivr.net/npm/font-awesome@470/css/font-awesome.min.css" rel="stylesheet">
+    <!-- Chart.js -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@448/dist/chartumd.min.js"></script>
+    <!-- 统一的 Tailwind 配置 -->
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        primary: '#3B82F6', // 蓝色
+                        secondary: '#F472B6', // 粉色
+                        neutral: '#F9FAFB', // 浅灰色
+                        dark: '#1F2937', // 深色文字
+                    },
+                    fontFamily: {
+                        sans: ['Inter', 'system-ui', 'sans-serif'],
+                    },
+                    animation: {
+                        'bounce-slow': 'bounce 3s infinite',
+                        'fade-in': 'fadeIn 05s ease-in-out',
+                        'slide-up': 'slideUp 05s ease-in-out',
+                    },
+                    keyframes: {
+                        fadeIn: {
+                            '0%': { opacity: '0' },
+                            '100%': { opacity: '1' },
+                        },
+                        slideUp: {
+                            '0%': { transform: 'translateY(20px)', opacity: '0' },
+                            '100%': { transform: 'translateY(0)', opacity: '1' },
+                        },
+                    },
+                }
+            }
+        }
+    </script>
+    <style type="text/tailwindcss">
+        @layer utilities {
+            .content-auto {
+                content-visibility: auto;
+            }
+            .glass {
+                background: white;
+                border: 1px solid #e5e7eb;
+            }
+            .message-card {
+                transition: all 03s ease;
+            }
+            .message-card:hover {
+                transform: translateY(-2px);
+                box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 01), 0 2px 4px -1px rgba(0, 0, 0, 006);
+            }
+        }
+    </style>
+</head>
+<body class="bg-white min-h-screen font-sans text-gray-900">
+
+    <div class="relative z-10 container mx-auto px-4 py-8 max-w-4xl">
+        <!-- 头部区域 -->
+        <header class="text-center mb-8 animate-fade-in">
+            
+            <h1 class="text-3xl font-bold mb-2">小岚の专属情绪垃圾站</h1>
+            <p class="text-lg text-gray-600">Your personal emotional dumping ground, always here for you 💖</p>
+        </header>
+
+        <!-- 主要内容区域 -->
+        <main class="space-y-8">
+            <!-- 留言表单 -->
+            <section class="glass rounded-2xl p-6 shadow-lg animate-slide-up">
+                <h2 class="text-xl font-semibold mb-4 flex items-center">
+                    <i class="fa fa-pencil-square-o mr-2"></i> What's on your mind?
+                </h2>
+                <form id="messageForm" class="space-y-4">
+                    <div>
+                        <textarea 
+                            id="messageInput" 
+                            rows="4" 
+                            placeholder="Hey there, how was your day? Share anything with me, I'm all ears..." 
+                            class="w-full px-4 py-3 rounded-xl border border-gray-200 focus:outline-none focus:ring-2 focus:ring-primary focus:border-transparent transition-all"
+                            required
+                        ></textarea>
+                    </div>
+                    <div class="flex justify-end">
+                        <button 
+                            type="submit" 
+                            class="px-6 py-3 bg-gray-800 text-white font-medium rounded-lg hover:bg-gray-700 transition-colors"
+                        >
+                            Send to me <i class="fa fa-paper-plane ml-2"></i>
+                        </button>
+                    </div>
+                </form>
+            </section>
+
+            <!-- 情绪分析区域 -->
+            <section id="emotionSection" class="glass rounded-2xl p-6 shadow-lg animate-slide-up hidden">
+                <h2 class="text-xl font-semibold mb-4 flex items-center">
+                    <i class="fa fa-bar-chart mr-2"></i> Recent Emotional Changes
+                </h2>
+                <div class="h-64">
+                    <canvas id="emotionChart"></canvas>
+                </div>
+            </section>
+
+            <!-- 历史留言区域 -->
+            <section class="animate-slide-up">
+                <h2 class="text-xl font-semibold mb-4 flex items-center">
+                    <i class="fa fa-history mr-2"></i> Our Memories
+                </h2>
+                <div id="messagesContainer" class="space-y-4">
+                    <!-- 留言将通过JavaScript动态添加 -->
+                    <div class="text-center text-gray-500 py-8" id="emptyState">
+                        <i class="fa fa-comments-o text-4xl mb-2"></i>
+                        <p>No messages yet, write your first one!</p>
+                    </div>
+                </div>
+            </section>
+        </main>
+
+        <!-- 底部区域 -->
+        <footer class="mt-12 text-center text-gray-500 text-sm">
+            <p>Created just for my dear Xiao Lan 💌</p>
+            <p class="mt-1">Always loving you, always here for you ❤️</p>
+        </footer>
+    </div>
+
+    <!-- 成功提示弹窗 -->
+    <div id="successModal" class="fixed inset-0 flex items-center justify-center z-50 hidden">
+        <div class="absolute inset-0 bg-black opacity-50" id="modalOverlay"></div>
+        <div class="relative bg-white rounded-2xl p-8 max-w-md w-full text-center shadow-2xl transform transition-all animate-fade-in">
+            <div class="text-6xl text-primary mb-4">
+                <i class="fa fa-heart"></i>
+            </div>
+            <h3 class="text-2xl font-bold mb-2">Message received!</h3>
+            <p class="text-gray-600 mb-6">I'll read every word carefully, love you forever ❤️</p>
+            <button id="closeModal" class="px-6 py-2 bg-gray-800 text-white rounded-lg hover:bg-gray-700 transition-colors">
+                Okay
+            </button>
+        </div>
+    </div>
+
+    <script>
+        // 初始化变量
+        let messages = JSON.parse(localStorage.getItem('loveMessages')) || [];
+        let emotionData = JSON.parse(localStorage.getItem('emotionData')) || [];
+        let emotionChart = null;
+
+        // DOM元素
+        const messageForm = document.getElementById('messageForm');
+        const messageInput = document.getElementById('messageInput');
+        const messagesContainer = document.getElementById('messagesContainer');
+        const emptyState = document.getElementById('emptyState');
+        const successModal = document.getElementById('successModal');
+        const closeModal = document.getElementById('closeModal');
+        const modalOverlay = document.getElementById('modalOverlay');
+        const emotionSection = document.getElementById('emotionSection');
+
+        // 情绪关键词库
+        const emotionKeywords = {
+            happy: ['开心', '快乐', '高兴', '喜悦', '兴奋', '幸福', '满足', '笑', '欢乐', '愉快'],
+            sad: ['难过', '伤心', '悲伤', '痛苦', '失落', '沮丧', '消沉', '哭', '泪', '忧郁'],
+            angry: ['生气', '愤怒', '烦躁', '恼火', '不爽', '讨厌', '憎恨', '烦', '怒', '火大'],
+            anxious: ['焦虑', '紧张', '担心', '害怕', '恐惧', '不安', '忧虑', '慌', '怕', '压力'],
+            neutral: ['普通', '一般', '正常', '还好', '凑合', '马马虎虎', '还行', '不错', '可以', '平静']
+        };
+
+        // 初始化页面
+        function initPage() {
+            renderMessages();
+            if (messages.length > 0) {
+                showEmotionChart();
+            }
+        }
+
+        // 渲染留言列表
+        function renderMessages() {
+            if (messages.length === 0) {
+                emptyState.classList.remove('hidden');
+                return;
+            }
+
+            emptyState.classList.add('hidden');
+            messagesContainer.innerHTML = '';
+
+            // 按时间倒序排列（最新的在前面）
+            const sortedMessages = [...messages].reverse();
+
+            sortedMessages.forEach((message, index) => {
+                const messageCard = document.createElement('div');
+                messageCard.className = 'glass rounded-2xl p-6 shadow-md message-card animate-fade-in';
+                messageCard.styleanimationDelay = `${index * 01}s`;
+
+                // 确定情绪图标和颜色
+                const emotionInfo = getEmotionInfo(message.emotion);
+                const date = new Date(message.timestamp);
+                const formattedDate = `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')} ${String(date.getHours()).padStart(2, '0')}:${String(date.getMinutes()).padStart(2, '0')}`;
+
+                messageCard.innerHTML = `
+                    <div class="flex items-start justify-between mb-3">
+                        <div class="flex items-center">
+                            <span class="inline-block p-2 rounded-full ${emotionInfo.bgColor} mr-3">
+                                <i class="fa ${emotionInfo.icon} ${emotionInfo.textColor}"></i>
+                            </span>
+                            <span class="text-sm text-gray-500">${formattedDate}</span>
+                        </div>
+                        <button class="delete-btn text-gray-400 hover:text-red-500 transition-colors" data-id="${message.id}">
+                            <i class="fa fa-trash-o"></i>
+                        </button>
+                    </div>
+                    <p class="text-gray-800 whitespace-pre-wrap">${message.content}</p>
+                `;
+
+                messagesContainer.appendChild(messageCard);
+
+                // 添加删除按钮事件
+                const deleteBtn = messageCard.querySelector('.delete-btn');
+                deleteBtn.addEventListener('click', (e) => {
+                    e.stopPropagation();
+                    deleteMessage(message.id);
+                });
+            });
+        }
+
+        // 获取情绪信息
+        function getEmotionInfo(emotion) {
+            switch (emotion) {
+                case 'happy':
+                    return { icon: 'fa-smile-o', bgColor: 'bg-yellow-100', textColor: 'text-yellow-500' };
+                case 'sad':
+                    return { icon: 'fa-frown-o', bgColor: 'bg-blue-100', textColor: 'text-blue-500' };
+                case 'angry':
+                    return { icon: 'fa-meh-o', bgColor: 'bg-red-100', textColor: 'text-red-500' };
+                case 'anxious':
+                    return { icon: 'fa-meh-o', bgColor: 'bg-purple-100', textColor: 'text-purple-500' };
+                default:
+                    return { icon: 'fa-meh-o', bgColor: 'bg-gray-100', textColor: 'text-gray-500' };
+            }
+        }
+
+        // 分析情绪
+        function analyzeEmotion(text) {
+            let scores = {
+                happy: 0,
+                sad: 0,
+                angry: 0,
+                anxious: 0,
+                neutral: 0
+            };
+
+            // 简单的关键词匹配
+            Objectentries(emotionKeywords).forEach(([emotion, keywords]) => {
+                keywords.forEach(keyword => {
+                    if (text.toLowerCase().includes(keyword)) {
+                        scores[emotion] += 1;
+                    }
+                });
+            });
+
+            // 找出得分最高的情绪
+            let maxScore = 0;
+            let dominantEmotion = 'neutral';
+
+            Objectentries(scores).forEach(([emotion, score]) => {
+                if (score > maxScore) {
+                    maxScore = score;
+                    dominantEmotion = emotion;
+                }
+            });
+
+            return dominantEmotion;
+        }
+
+        // 显示情绪图表
+        function showEmotionChart() {
+            if (emotionData.length === 0) return;
+
+            emotionSection.classList.remove('hidden');
+
+            const ctx = document.getElementById('emotionChart').getContext('2d');
+            
+            // 如果图表已存在，销毁它
+            if (emotionChart) {
+                emotionChart.destroy();
+            }
+
+            // 准备图表数据
+            const dates = emotionData.map(item => {
+                const date = new Date(item.timestamp);
+                return `${date.getMonth() + 1}/${date.getDate()}`;
+            });
+
+            const emotions = emotionData.map(item => item.emotion);
+
+            // 统计每种情绪的出现次数
+            const emotionCounts = {
+                happy: emotions.filter(e => e === 'happy').length,
+                sad: emotions.filter(e => e === 'sad').length,
+                angry: emotions.filter(e => e === 'angry').length,
+                anxious: emotions.filter(e => e === 'anxious').length,
+                neutral: emotions.filter(e => e === 'neutral').length
+            };
+
+            // 创建图表
+            emotionChart = new Chart(ctx, {
+                type: 'bar',
+                data: {
+                    labels: ['开心', '难过', '生气', '焦虑', '平静'],
+                    datasets: [{
+                        label: '情绪分布',
+                        data: [emotionCounts.happy, emotionCounts.sad, emotionCountsangry, emotionCounts.anxious, emotionCounts.neutral],
+                        backgroundColor: [
+                            'rgba(252, 211, 77, 07)', // 黄色 - 开心
+                            'rgba(59, 130, 246, 07)', // 蓝色 - 难过
+                            'rgba(239, 68, 68, 07)', // 红色 - 生气
+                            'rgba(168, 85, 247, 07)', // 紫色 - 焦虑
+                            'rgba(156, 163, 175, 07)' // 灰色 - 平静
+                        ],
+                        borderColor: [
+                            'rgb(252, 211, 77)',
+                            'rgb(59, 130, 246)',
+                            'rgb(239, 68, 68)',
+                            'rgb(168, 85, 247)',
+                            'rgb(156, 163, 175)'
+                        ],
+                        borderWidth: 1
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    scales: {
+                        y: {
+                            beginAtZero: true,
+                            ticks: {
+                                precision: 0
+                            }
+                        }
+                    },
+                    plugins: {
+                        legend: {
+                            display: false
+                        },
+                        tooltip: {
+                            callbacks: {
+                                label: function(context) {
+                                    const label = context.dataset.label || '';
+                                    const value = context.raw;
+                                    const total = emotionData.length;
+                                    const percentage = total > 0 ? Math.round((value / total) * 100) : 0;
+                                    return `${label}: ${value} (${percentage}%)`;
+                                }
+                            }
+                        }
+                    }
+                }
+            });
+        }
+
+        // 添加留言
+        function addMessage(content) {
+            const emotion = analyzeEmotion(content);
+            const timestamp = new Date().toISOString();
+            const id = Date.now().toString();
+
+            const newMessage = {
+                id,
+                content,
+                timestamp,
+                emotion
+            };
+
+            messages.push(newMessage);
+            localStorage.setItem('loveMessages', JSON.stringify(messages));
+
+            // 更新情绪数据
+            emotionData.push({
+                timestamp,
+                emotion
+            });
+            localStorage.setItem('emotionData', JSON.stringify(emotionData));
+
+            renderMessages();
+            showEmotionChart();
+        }
+
+        // 删除留言
+        function deleteMessage(id) {
+            if (confirm('Are you sure you want to delete this message?')) {
+                const messageIndex = messages.findIndex(msg => msg.id === id);
+                if (messageIndex !== -1) {
+                    const message = messages[messageIndex];
+                    
+                    // 从情绪数据中删除对应的记录
+                    emotionData = emotionData.filter(item => 
+                        item.timestamp !== message.timestamp || item.emotion !== message.emotion
+                    );
+                    localStorage.setItem('emotionData', JSON.stringify(emotionData));
+                    
+                    // 从留言中删除
+                    messages.splice(messageIndex, 1);
+                    localStorage.setItem('loveMessages', JSON.stringify(messages));
+                    
+                    renderMessages();
+                    
+                    // 如果没有留言了，隐藏情绪图表
+                    if (messages.length === 0) {
+                        emotionSection.classList.add('hidden');
+                    } else {
+                        showEmotionChart();
+                    }
+                }
+            }
+        }
+
+        // 显示成功弹窗
+        function showSuccessModal() {
+            successModal.classList.remove('hidden');
+        }
+
+        // 隐藏成功弹窗
+        function hideSuccessModal() {
+            successModal.classList.add('hidden');
+        }
+
+        // 事件监听器
+        messageForm.addEventListener('submit', (e) => {
+            e.preventDefault();
+            const content = messageInput.value.trim();
+            
+            if (content) {
+                addMessage(content);
+                messageInput.value = '';
+                showSuccessModal();
+            }
+        });
+
+        closeModal.addEventListener('click', hideSuccessModal);
+        modalOverlay.addEventListener('click', hideSuccessModal);
+
+        // 页面加载完成后初始化
+        document.addEventListener('DOMContentLoaded', initPage);
+    </script>
+</body>
+</html>
